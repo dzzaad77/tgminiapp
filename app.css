@@ -30,7 +30,7 @@ button:active:not(:disabled),a:active {filter:brightness(.91)}
   background:linear-gradient(169deg,color-mix(in srgb,var(--sheet) 38%,transparent),transparent 60%),radial-gradient(ellipse at 72% 100%,var(--wash),transparent 56%),var(--base)}
 .top {height:62px;padding:0 20px;display:flex;gap:9px;align-items:center;flex:none}
 .mark,.back {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none}
-.mark {width:36px;height:36px;border-radius:12px;background:var(--hero);color:var(--green)}
+.mark {width:36px;height:36px;border-radius:12px;background:var(--button);color:var(--on-button)}
 .back {color:var(--blue)}
 .wordmark {font-size:17px;font-weight:630}
 .role {margin-left:auto;background:var(--wash);color:var(--blue);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:650}
