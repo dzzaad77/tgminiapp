@@ -1,5 +1,5 @@
-import * as view from './views.js?v=337bcdfb4ccc';
-import {api as request,downloadAttachment} from './transport.js?v=337bcdfb4ccc';
+import * as view from './views.js?v=946faca52eb2';
+import {api as request,downloadAttachment} from './transport.js?v=946faca52eb2';
 
 const root=document.querySelector('#app');
 const terminalFiles=new Set(['clean','error','rejected']);
@@ -70,7 +70,7 @@ async function loadTelegram(){
       telegram?.onEvent?.('themeChanged',setTheme);
       if(back)telegram?.BackButton?.show();
       setTheme();
-      if(late&&initData()&&!meta&&!reading&&root.querySelector('[data-telegram-link]'))route(true);
+      if(late&&initData()&&!meta&&!reading&&root.querySelector('[data-telegram-sign-in]'))route(true);
     };
     document.head.append(script);
   });

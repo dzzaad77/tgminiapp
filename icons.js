@@ -29,11 +29,6 @@ const MiniAppIcons = {
   "square-check": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"m9 12 2 2 4-4\"/>"
 };
 
-// Monochrome mark redrawn from the supplied logo, with no background shape.
-const SberMark = '<path d="M108 22A44.5 44.5 0 1 0 123.4 49L114 56.5A34.5 34.5 0 1 1 99.5 28.5ZM62.7 44.9 79.6 55.8 114.7 29.3 120.4 37.8 79.6 68.1 62.7 57.4Z"/>';
-
 function miniAppIconSvg(icon,color,size){
-  const sber=icon==='sber';
-  const styling=sber?'viewBox="35 12 89 90" fill="'+color+'"':'viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
-  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" '+styling+' aria-hidden="true">'+(sber?SberMark:MiniAppIcons[icon])+'</svg>';
+  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="'+color+'" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+MiniAppIcons[icon]+'</svg>';
 }

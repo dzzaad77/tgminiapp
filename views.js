@@ -1,4 +1,4 @@
-import {attachmentHref} from './transport.js?v=337bcdfb4ccc';
+import {attachmentHref} from './transport.js?v=946faca52eb2';
 
 export const escape = input => String(input??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const e=escape;
@@ -25,8 +25,8 @@ const blank=(title,description,action='')=>'<div class="blank"><span class="tile
 const external=(href,label,css='link')=>'<a class="'+css+'" href="'+e(href)+'" target="_blank" rel="noopener noreferrer" data-external>'+e(label)+'</a>';
 
 export function top(user,back) {
-  return '<header class="top">'+(back?'<a class="glass back" href="'+e(back)+'" data-back aria-label="Назад">'+icon('chevron-left')+'</a>':'<span class="mark">'+icon('sber',26)+'</span>')+
-    '<span class="wordmark">Сбер × Хабр</span>'+(user?'<span class="role">'+e(roles[user.role])+'</span>':'')+'</header>';
+  return '<header class="top">'+(back?'<a class="glass back" href="'+e(back)+'" data-back aria-label="Назад">'+icon('chevron-left')+'</a>':'<span class="mark">'+icon('file-text',22)+'</span>')+
+    '<span class="wordmark">Редакция</span>'+(user?'<span class="role">'+e(roles[user.role])+'</span>':'')+'</header>';
 }
 export function nav(user,page) {
   const first=user.role==='author'?['home','Обзор','house']:['queue','Очередь','inbox'];
@@ -41,15 +41,16 @@ export function nav(user,page) {
 }
 export function signIn(config,message='') {
   const profiles=[['101','Илья Орлов','Автор'],['102','Алина Морозова','Автор'],['201','Анна Миронова','Редактор'],['301','Мария Волкова','Администратор']];
-  return heading('Редакция на Хабре',config.demo?'Локальная демонстрация':'Подача и согласование статей корпоративного блога.')+
+  const username=/^[A-Za-z0-9_]{5,32}$/.test(config.botUsername||'')?config.botUsername:'';
+  const launch=username?'<a class="button primary" href="https://t.me/'+username+'?startapp" data-telegram-link>Открыть Mini App</a>':'';
+  return heading('Редакция статей',config.demo?'Локальная демонстрация':'Подача и согласование статей корпоративного блога.')+
     (message?note('Вход недоступен',message,'red'):'')+
     (config.demo?group('Выберите профиль',profiles.map(([id,name,role])=>'<button class="list-row" data-demo="'+id+'"><span class="avatar">'+e(nameInitials(name))+'</span><span><strong>'+name+'</strong><small>'+role+'</small></span>'+icon('chevron-right',16)+'</button>').join('')):
-      '<section class="hero"><h2>Вход через Telegram</h2><p>Откройте приложение по кнопке ниже или из меню бота @SberHabrbot.</p>'+
-      '<a class="button primary" href="https://t.me/SberHabrbot?startapp" data-telegram-link>Открыть Mini App</a></section>');
+      '<section class="hero" data-telegram-sign-in><h2>Вход через Telegram</h2><p>Откройте приложение из меню бота'+(username?' @'+username:'')+'.</p>'+launch+'</section>');
 }
 
 export function registration(message=''){
-  return heading('Регистрация','Войдите через Telegram, чтобы отправлять статьи в редакцию Сбер × Хабр.')+
+  return heading('Регистрация','Войдите через Telegram, чтобы отправлять статьи в редакцию.')+
     '<section class="hero"><h2>Аккаунт автора</h2><p>Используем имя из вашего профиля Telegram.</p>'+
     (message?'<p role="alert">'+e(message)+'</p>':'')+
     '<button type="button" class="button primary" data-register>Войти через Telegram</button></section>';
@@ -71,7 +72,7 @@ function eventRow(item,link) {
 export function home(meta,queue,activity) {
   const needs=queue.items.filter(item=>item.status==='edits');
   return heading('Обзор')+
-    '<section class="hero"><h2>Статья на Хабр</h2><p>'+(meta.accepting?'Отправьте черновик на проверку редакции.':'Приём новых заявок на паузе.')+'</p>'+
+    '<section class="hero"><h2>Подать черновик</h2><p>'+(meta.accepting?'Отправьте черновик на проверку редакции.':'Приём новых заявок на паузе.')+'</p>'+
     (meta.accepting?linkBtn('#new','Подать статью'):'')+'</section>'+
     (needs.length?group('Требуется ваше действие',needs.map(item=>requestRow(item,'Отправьте исправленную версию')).join('')):'')+
     group('Последние события',activity.items.length?activity.items.slice(0,4).map(item=>eventRow(item,true)).join(''):blank('Пока нет событий','Здесь появятся обновления по вашим заявкам.'));
@@ -102,7 +103,7 @@ export function feedView(data) {
 function stage(entry) {
   const active={new:0,review:1,edits:1,ready:2,published:3}[entry.status];
   if(active===undefined)return '';
-  return '<ol class="stages" aria-label="Этапы заявки">'+['Заявка',entry.status==='edits'?'Правки':'Проверка','Готова','Хабр'].map((step,index)=>
+  return '<ol class="stages" aria-label="Этапы заявки">'+['Заявка',entry.status==='edits'?'Правки':'Проверка','Готова','Публикация'].map((step,index)=>
     '<li class="'+(index===active?'selected':index<active?'past':'')+'"'+(index===active?' aria-current="step"':'')+'>'+step+'</li>').join('')+'</ol>';
 }
 function materials(entry,version) {
@@ -121,10 +122,10 @@ export function requestView(entry) {
     ['withdraw','reject'].includes(action)?'danger':['assign','edit','reopen','correct'].includes(action)?'secondary':'primary')).join('');
   return '<header class="heading request-heading"><div class="row-meta"><span>'+e(entry.number)+'</span>'+badge(entry.status)+'</div><h1>'+e(entry.title)+'</h1></header>'+stage(entry)+
     (latest?note(entry.status==='edits'?'Что нужно поправить':'Причина',latest.reason,entry.status==='edits'?'amber':'red'):'')+
-    (entry.publication?'<section class="hero"><h2>Статья опубликована</h2><p>'+e(entry.publication.title)+'</p><small>'+e(entry.publication.by+' · '+date(entry.publication.at))+'</small>'+external(entry.publication.url,'Открыть на Хабре','button primary')+'</section>':'')+
+    (entry.publication?'<section class="hero"><h2>Статья опубликована</h2><p>'+e(entry.publication.title)+'</p><small>'+e(entry.publication.by+' · '+date(entry.publication.at))+'</small>'+external(entry.publication.url,'Открыть статью','button primary')+'</section>':'')+
     '<dl class="panel facts"><div><dt>Подал заявку</dt><dd>'+e(entry.author)+'</dd></div><div><dt>Редактор</dt><dd>'+e(entry.editor||'Пока не назначен')+'</dd></div><div><dt>Команда</dt><dd>'+e(entry.team)+'</dd></div>'+
     '<div><dt>Авторы статьи</dt><dd>'+e(entry.authors.join(', '))+'</dd></div><div><dt>Рабочая почта</dt><dd>'+e(entry.email)+'</dd></div>'+
-    (entry.profile?'<div><dt>Хабр</dt><dd>'+external(entry.profile,'Профиль автора')+'</dd></div>':'')+'</dl>'+
+    (entry.profile?'<div><dt>Автор</dt><dd>'+external(entry.profile,'Профиль автора')+'</dd></div>':'')+'</dl>'+
     (entry.summary?note('Об статье',entry.summary):'')+
     group('Материалы · версия '+newest.number,materials(entry,newest))+
     (control?'<div class="controls">'+control+'</div>':'')+
@@ -143,7 +144,7 @@ export function editorForm(meta,entry,action,draft) {
     input('team','Команда',draft.team,'required maxlength="120"')+input('email','Рабочая почта',draft.email,'required type="email" maxlength="254"')+
     '<div id="authors">'+authors.map((name,index)=>input('authors',index?'Соавтор '+index:'ФИО автора',name,'required maxlength="120"')).join('')+'</div>'+
     '<button type="button" class="button secondary" data-add="authors">Добавить соавтора</button>'+
-    input('profile','Профиль на Хабре · необязательно',draft.profile,'type="url"')+textarea('summary','Описание · необязательно',draft.summary)+'</section>';
+    input('profile','Профиль автора · необязательно',draft.profile,'type="url"')+textarea('summary','Описание · необязательно',draft.summary)+'</section>';
   return heading(isRevision?'Исправленная версия':action==='edit'?'Изменить заявку':'Новая заявка',entry?.number||'Публикация в корпоративном блоге')+
     '<form id="material-form" data-form="material">'+details+'<section><h2>Материалы</h2><p class="hint">PDF или DOCX · до 20 МБ на файл, до 5 файлов и 5 ссылок.</p>'+
     '<div id="uploads" aria-live="polite"></div><label class="upload-trigger button secondary">Прикрепить файл<input type="file" id="file-picker" accept=".pdf,.docx" multiple></label>'+
@@ -163,8 +164,8 @@ export function actionForm(entry,action,editors,user) {
   }
   if(action==='publish'||action==='correct'){
     fields+=input('finalTitle','Итоговый заголовок',entry.publication?.title||entry.title,'required maxlength="200"')+
-      input('url','Ссылка на публикацию',entry.publication?.url,'type="url" required placeholder="https://habr.com/…"')+
-      '<label class="check"><input type="checkbox" name="verified" required> Я сверил статью и блог Сбера на Хабре</label>';
+      input('url','Ссылка на публикацию',entry.publication?.url,'type="url" required placeholder="https://…"')+
+      '<label class="check"><input type="checkbox" name="verified" required> Я сверил статью с публикацией</label>';
   }
   if(!fields)fields='<p class="hint">Действие сохранится в истории заявки.</p>';
   return heading(title,entry.number)+'<form data-form="action">'+fields+'<p class="form-error" role="alert" hidden></p>'+

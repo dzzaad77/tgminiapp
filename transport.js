@@ -1,5 +1,6 @@
-import {APPS_SCRIPT_URL} from './config.js';
+import * as config from './config.js';
 
+const {APPS_SCRIPT_URL,TELEGRAM_BOT_USERNAME}=config;
 const CHUNK_BYTES=1024*1024;
 const googleOrigin=origin=>/^https:\/\/(?:script\.google\.com|(?:[\w-]+-)?script\.googleusercontent\.com)$/.test(origin);
 const sessionName='habr-session:'+new URL('.',location.href).pathname;
@@ -164,7 +165,7 @@ async function upload(file,key){
 export async function api(path,options={}){
   if(path==='/config'){
     if(!APPS_SCRIPT_URL.trim())throw new Error('Добавь ссылку Apps Script с /exec в config.js.');
-    return {demo:false,fileLimit:20000000,types:['PDF','DOCX']};
+    return {demo:false,botUsername:TELEGRAM_BOT_USERNAME,fileLimit:20000000,types:['PDF','DOCX']};
   }
   if((path==='/session'||path.startsWith('/page?'))&&(!options.method||options.method==='GET')&&!token){
     const error=new Error('Войдите в приложение.');

@@ -2,7 +2,7 @@
   font-family:-apple-system,BlinkMacSystemFont,"Helvetica Neue",Arial,sans-serif;
   color-scheme:light;
   --base:#f2f4f8; --sheet:#fff; --ink:#171b24; --muted:#555f72; --line:#d8dde7;
-  --blue:#0755b9; --button:#0059cf; --on-button:#fff; --wash:#e6eefb; --panel:#e4effb;
+  --blue:#0755b9; --button:#25674e; --on-button:#fff; --hero:#e0efe6; --wash:#e6eefb; --panel:#e4effb;
   --amber:#71490c; --amber-bg:#fff2dc; --red:#8e2c46; --red-bg:#fcecf1;
   --green:#226446; --green-bg:#e2f4e9; --glass:#fff; --rim:#fff; --shadow:#36486938;
   --safe-top:max(env(safe-area-inset-top),var(--tg-content-safe-area-inset-top,0px));
@@ -11,7 +11,7 @@
 :root[data-theme=dark] {
   color-scheme:dark;
   --base:#141923; --sheet:#202733; --ink:#f5f7fc; --muted:#b4bed0; --line:#3c495d;
-  --blue:#bcdaff; --button:#add0ff; --on-button:#102647; --wash:#293f5e; --panel:#273a55;
+  --blue:#bcdaff; --button:#a9dfbf; --on-button:#132d22; --hero:#243d32; --wash:#293f5e; --panel:#273a55;
   --amber:#ffda9c; --amber-bg:#3a2d1e; --red:#ffc1cf; --red-bg:#412936;
   --green:#a0e3bd; --green-bg:#244537; --glass:#343e52; --rim:#6b7b95; --shadow:#08090f60;
 }
@@ -30,6 +30,7 @@ button:active:not(:disabled),a:active {filter:brightness(.91)}
   background:linear-gradient(169deg,color-mix(in srgb,var(--sheet) 38%,transparent),transparent 60%),radial-gradient(ellipse at 72% 100%,var(--wash),transparent 56%),var(--base)}
 .top {height:62px;padding:0 20px;display:flex;gap:9px;align-items:center;flex:none}
 .mark,.back {display:grid;place-items:center;width:44px;height:44px;border-radius:50%;flex:none}
+.mark {width:36px;height:36px;border-radius:12px;background:var(--hero);color:var(--green)}
 .back {color:var(--blue)}
 .wordmark {font-size:17px;font-weight:630}
 .role {margin-left:auto;background:var(--wash);color:var(--blue);padding:7px 11px;border-radius:999px;font-size:12px;font-weight:650}
@@ -54,7 +55,7 @@ h1,h2,p,dl {margin:0}
 h1 {font-size:clamp(27px,8.6vw,36px);line-height:1.12;letter-spacing:-.04em;overflow-wrap:anywhere}
 h2 {font-size:20px;line-height:1.23;letter-spacing:-.02em;margin-bottom:8px}
 .heading p,.hero p,.blank p,.hint {color:var(--muted);font-size:14px;line-height:1.5;margin-top:7px}
-.hero {border-radius:28px;padding:20px;background:radial-gradient(ellipse at 95% 0%,var(--sheet),transparent 75%),var(--wash)}
+.hero {border-radius:28px;padding:20px;background:radial-gradient(ellipse at 95% 0%,var(--sheet),transparent 75%),var(--hero)}
 .hero h2 {font-size:29px;margin:0}
 .hero .button {margin-top:16px}
 .panel {background:var(--sheet);border-radius:20px;padding:0 16px}
