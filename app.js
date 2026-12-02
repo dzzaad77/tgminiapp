@@ -1,5 +1,5 @@
-import * as view from './views.js?v=946faca52eb2';
-import {api as request,downloadAttachment} from './transport.js?v=946faca52eb2';
+import * as view from './views.js?v=046d9899248c';
+import {api as request,downloadAttachment} from './transport.js?v=046d9899248c';
 
 const root=document.querySelector('#app');
 const terminalFiles=new Set(['clean','error','rejected']);
@@ -135,7 +135,7 @@ function formDraft(action,item){
     const base=action==='edit'?item:null;
     const version=base?.versions.at(-1);
     drafts.set(scope,{
-      scope,action,id:item?.id, title:base?.title||'',team:base?.team||'',email:base?.email||'',
+      scope,action,id:item?.id,version:item?.recordVersion,title:base?.title||'',team:base?.team||'',email:base?.email||'',
       authors:base?.authors||[meta.user.name],summary:base?.summary||'',profile:base?.profile||'',
       links:version?.links||[''], uploads:new Map((version?.files||[]).map(file=>[file.id,file]))
     });
@@ -214,6 +214,8 @@ function readRoute(){
   return [];
 }
 function showScreen(snapshot,key){
+  captureDraft();
+  draft=null; entry=null;
   const {page,id,action}=snapshot;
   meta=snapshot.meta;
   current={page,id,action};
@@ -230,8 +232,6 @@ function showScreen(snapshot,key){
 async function route(initial=false,refresh=false,register=false){
   if(!meta&&!initial)return;
   const version=++generation;
-  captureDraft();
-  draft=null; entry=null;
   const [raw,id='',action='']=readRoute();
   const page=raw||(meta?defaultRoute():'default');
   const key=pageKey(page,id,action);
@@ -242,6 +242,8 @@ async function route(initial=false,refresh=false,register=false){
     if(renderedKey!==key)showScreen(cached.snapshot,key);
     if(fresh&&!refresh)return;
   }else if(meta){
+    captureDraft();
+    draft=null; entry=null;
     shell('<p class="boot" role="status">Загружаем…</p>',{page:dockPages.has(page)?page:'',backTo:backFor(page,id),busy:true});
   }
   const revision=cacheRevision;
@@ -303,7 +305,8 @@ function renderUploads(){
     (file.status==='error'&&file.source?'<button type="button" data-retry-file="'+view.escape(file.id)+'">Повторить</button>':'')+
     '<button type="button" data-remove-file="'+view.escape(file.id)+'" aria-label="Убрать '+view.escape(file.name)+'">Убрать</button></div>').join('');
   const submit=document.querySelector('#material-form button[type=submit]');
-  if(submit)submit.disabled=sending||[...draft.uploads.values()].some(file=>file.status!=='clean');
+  if(submit)submit.disabled=sending||draft.version!==entry?.recordVersion||
+    [...draft.uploads.values()].some(file=>file.status!=='clean');
 }
 async function sendFile(target,id){
   const item=target.uploads.get(id);
@@ -333,25 +336,29 @@ function addFiles(files){
     sendFile(target,id);
   }
 }
-let polling=false;
+let polling=false, nextPollAt=0;
 setInterval(async()=>{
   const target=draft;
-  if(polling||!target)return;
+  if(polling||!target||Date.now()<nextPollAt)return;
   const pending=[...target.uploads.values()].filter(file=>file.status==='checking');
   if(!pending.length)return;
   polling=true;
+  nextPollAt=Date.now()+(meta?.uploadPollMs||750);
   try {
-    await Promise.allSettled(pending.map(async file=>{
-      try{
-        const updated=await api('/uploads/'+file.id);
-        if(target.uploads.has(file.id)&&terminalFiles.has(updated.status))target.uploads.set(file.id,updated);
-      }catch(error){
-        if(error.status===404&&target.uploads.has(file.id)){
-          target.uploads.set(file.id,{...file,status:'error',reason:'Файл больше недоступен. Загрузите его заново.'});
-        }
+    const ids=pending.map(file=>file.id).join(',');
+    const {items}=await api('/uploads?'+new URLSearchParams({ids}));
+    const byId=new Map(items.map(file=>[file.id,file]));
+    for(const file of pending){
+      if(!target.uploads.has(file.id))continue;
+      const updated=byId.get(file.id);
+      if(!updated){
+        target.uploads.set(file.id,{...file,status:'error',reason:'Файл больше недоступен. Загрузите его заново.'});
+      }else if(terminalFiles.has(updated.status)){
+        target.uploads.set(file.id,updated);
       }
-    }));
-  }finally{
+    }
+  }catch { /* The next poll retries temporary errors. */ }
+  finally {
     polling=false;
     if(draft===target)renderUploads();
   }
@@ -368,11 +375,12 @@ async function command(path,data,scope){
 async function submitMaterial(){
   captureDraft();
   const target=draft;
+  if(target.version!==entry?.recordVersion)throw new Error('Сначала сверьте черновик с текущей заявкой.');
   const files=[...target.uploads.values()];
   if(files.some(file=>file.status!=='clean'))throw new Error('Дождитесь проверки или уберите проблемный файл.');
   const data={title:target.title,team:target.team,email:target.email,authors:target.authors,
     summary:target.summary,profile:target.profile,links:target.links.map(link=>link.trim()).filter(Boolean),fileIds:files.map(file=>file.id)};
-  if(target.action!=='new')Object.assign(data,{action:target.action,expectedVersion:entry.recordVersion});
+  if(target.action!=='new')Object.assign(data,{action:target.action,expectedVersion:target.version});
   const path=target.action==='new'?'/requests':'/requests/'+target.id+'/actions';
   const result=await command(path,data,target.scope);
   drafts.delete(target.scope);
@@ -427,17 +435,22 @@ async function submit(event){
   const submitter=event.submitter;
   const issue=form.querySelector('.form-error');
   if(issue)issue.hidden=true;
+  const requestId=entry?.id;
   sending=true;
   if(submitter)submitter.disabled=true;
   try { await handler(form); }
   catch(error){
-    if(error.status===409&&entry){
-      const latest=await api('/requests/'+entry.id).catch(()=>null);
-      if(latest)entry=latest;
-    }
     if(error.status===401){ problem(error);return; }
     if(issue){issue.textContent=safeError(error);issue.hidden=false;}
     else notify(safeError(error));
+    if(error.status===409&&requestId&&issue){
+      clearPageCache();
+      const link=document.createElement('a');
+      link.href=href(requestId);
+      link.textContent='Открыть актуальную заявку';
+      link.addEventListener('click',event=>{event.preventDefault();go(link.hash);});
+      issue.append(' ',link);
+    }
   }finally{
     sending=false;
     if(submitter)submitter.disabled=false;
@@ -477,6 +490,11 @@ async function click(event){
     if(data.more!==undefined){ filters(current.page).offset=Number(data.more);route(); }
     if(data.removeFile&&draft){ draft.uploads.delete(data.removeFile);renderUploads(); }
     if(data.retryFile&&draft)sendFile(draft,data.retryFile);
+    if(data.useDraft!==undefined&&draft&&entry){
+      draft.version=entry.recordVersion;
+      control.closest('.draft-conflict').remove();
+      renderUploads();
+    }
     if(data.add){
       captureDraft();
       const list=draft?.[data.add];

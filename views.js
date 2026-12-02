@@ -1,4 +1,4 @@
-import {attachmentHref} from './transport.js?v=946faca52eb2';
+import {attachmentHref} from './transport.js?v=046d9899248c';
 
 export const escape = input => String(input??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const e=escape;
@@ -108,6 +108,10 @@ function stage(entry) {
 }
 function materials(entry,version) {
   return version.files.map(file=>{
+    if(file.status!=='clean'){
+      const label=file.reason||(file.status==='checking'?'На проверке':'Недоступен');
+      return '<div class="list-row"><span class="tile">'+icon('file-text',18)+'</span><span><strong>'+e(file.name)+'</strong><small>'+e(label)+'</small></span></div>';
+    }
     const url='/requests/'+e(entry.id)+'/files/'+e(file.id);
     return '<a class="list-row" href="'+attachmentHref(url)+'" data-download="'+url+'" download><span class="tile">'+icon('file-text',18)+'</span><span><strong>'+e(file.name)+'</strong><small>'+size(file.size)+'</small></span>'+icon('chevron-right',16)+'</a>';
   }).join('')+
@@ -117,7 +121,7 @@ export function requestView(entry) {
   const newest=entry.versions.at(-1);
   const reasonType={edits:'edits',rejected:'reject',withdrawn:'withdraw'}[entry.status];
   const latest=[...entry.events].reverse().find(item=>item.type===reasonType&&item.reason);
-  const comment='<form data-form="comment"><label>Комментарий<textarea name="reason" required maxlength="2000" rows="3"></textarea></label>'+btn('Отправить комментарий','secondary')+'</form>';
+  const comment='<form data-form="comment"><label>Комментарий<textarea name="reason" required maxlength="2000" rows="3"></textarea></label><p class="form-error" role="alert" hidden></p>'+btn('Отправить комментарий','secondary')+'</form>';
   const control=entry.actions.filter(action=>action!=='comment').map(action=>linkBtn('#action/'+e(entry.id)+'/'+action,actionNames[action],
     ['withdraw','reject'].includes(action)?'danger':['assign','edit','reopen','correct'].includes(action)?'secondary':'primary')).join('');
   return '<header class="heading request-heading"><div class="row-meta"><span>'+e(entry.number)+'</span>'+badge(entry.status)+'</div><h1>'+e(entry.title)+'</h1></header>'+stage(entry)+
@@ -140,14 +144,20 @@ export function editorForm(meta,entry,action,draft) {
   const isRevision=action==='resubmit';
   const material=draft.links?.length?draft.links:[''];
   const authors=draft.authors?.length?draft.authors:[meta.user.name];
+  const picker=meta.uploadsEnabled===false
+    ? '<p class="hint">Загрузка файлов недоступна. Можно добавить HTTPS-ссылку.</p>'
+    : '<label class="upload-trigger button secondary">Прикрепить файл<input type="file" id="file-picker" accept=".pdf,.docx" multiple></label>';
+  const conflict=entry&&draft.version!==entry.recordVersion
+    ? '<div class="draft-conflict"><p>Заявка изменилась после начала редактирования. Сверьте черновик с <a href="'+urlFor(entry.id)+'">актуальной заявкой</a>.</p>'+
+      '<button class="button secondary" type="button" data-use-draft>Использовать этот черновик для текущей версии</button></div>' : '';
   const details=isRevision?'': '<section><h2>О статье</h2>'+input('title','Название статьи',draft.title,'required minlength="5" maxlength="200"')+
     input('team','Команда',draft.team,'required maxlength="120"')+input('email','Рабочая почта',draft.email,'required type="email" maxlength="254"')+
     '<div id="authors">'+authors.map((name,index)=>input('authors',index?'Соавтор '+index:'ФИО автора',name,'required maxlength="120"')).join('')+'</div>'+
     '<button type="button" class="button secondary" data-add="authors">Добавить соавтора</button>'+
     input('profile','Профиль автора · необязательно',draft.profile,'type="url"')+textarea('summary','Описание · необязательно',draft.summary)+'</section>';
   return heading(isRevision?'Исправленная версия':action==='edit'?'Изменить заявку':'Новая заявка',entry?.number||'Публикация в корпоративном блоге')+
-    '<form id="material-form" data-form="material">'+details+'<section><h2>Материалы</h2><p class="hint">PDF или DOCX · до 20 МБ на файл, до 5 файлов и 5 ссылок.</p>'+
-    '<div id="uploads" aria-live="polite"></div><label class="upload-trigger button secondary">Прикрепить файл<input type="file" id="file-picker" accept=".pdf,.docx" multiple></label>'+
+    '<form id="material-form" data-form="material">'+conflict+details+'<section><h2>Материалы</h2><p class="hint">PDF или DOCX · до 20 МБ на файл, до 5 файлов и 5 ссылок.</p>'+
+    '<div id="uploads" aria-live="polite"></div>'+picker+
     '<div id="links">'+material.map((link,index)=>input('links',index?'Дополнительная ссылка':'HTTPS-ссылка на черновик',link,'type="url" maxlength="2048"')).join('')+'</div>'+
     '<button type="button" class="button secondary" data-add="links">Добавить ссылку</button></section>'+
     '<p class="form-error" role="alert" hidden></p>'+btn(isRevision?'Отправить на проверку':action==='edit'?'Сохранить изменения':'Отправить заявку')+'</form>';
