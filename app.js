@@ -1,5 +1,5 @@
-import * as view from './views.js?v=046d9899248c';
-import {api as request,downloadAttachment} from './transport.js?v=046d9899248c';
+import * as view from './views.js?v=e7a6f7b17580';
+import {api as request,downloadAttachment} from './transport.js?v=e7a6f7b17580';
 
 const root=document.querySelector('#app');
 const terminalFiles=new Set(['clean','error','rejected']);

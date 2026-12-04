@@ -1,4 +1,4 @@
-import {attachmentHref} from './transport.js?v=046d9899248c';
+import {attachmentHref} from './transport.js?v=e7a6f7b17580';
 
 export const escape = input => String(input??'').replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 const e=escape;
@@ -84,7 +84,7 @@ export function queueView(meta,queue,current,kind,unassigned) {
   if(!mine&&meta.user.role==='admin')tabs.splice(1,0,['unassigned','Без редактора']);
   const filters=tabs.map(([id,label])=>'<button type="button" class="chip" data-tab="'+id+'" aria-pressed="'+(current.tab===id)+'">'+label+'</button>').join('');
   const create=mine&&meta.accepting&&meta.user.canSubmit?linkBtn('#new','Подать статью'):'';
-  return heading(title,mine?null:meta.user.role==='admin'?'Все заявки пилота':'Ваши заявки в редакции')+
+  return heading(title)+
     (!mine&&meta.user.role==='admin'&&unassigned?'<button type="button" class="summary" data-tab="unassigned"><strong>'+unassigned+'</strong><span>Ожидают назначения<small>Открыть очередь без редактора</small></span>'+icon('arrow-up-right',18)+'</button>':'')+
     '<div class="chips">'+filters+'</div>'+
     '<form data-form="search" class="search"><label>Поиск<input type="search" name="q" placeholder="Номер или название" value="'+e(current.q)+'"></label>'+
@@ -144,7 +144,8 @@ export function editorForm(meta,entry,action,draft) {
   const isRevision=action==='resubmit';
   const material=draft.links?.length?draft.links:[''];
   const authors=draft.authors?.length?draft.authors:[meta.user.name];
-  const picker=meta.uploadsEnabled===false
+  const uploadsEnabled=meta.uploadsEnabled!==false;
+  const picker=!uploadsEnabled
     ? '<p class="hint">Загрузка файлов недоступна. Можно добавить HTTPS-ссылку.</p>'
     : '<label class="upload-trigger button secondary">Прикрепить файл<input type="file" id="file-picker" accept=".pdf,.docx" multiple></label>';
   const conflict=entry&&draft.version!==entry.recordVersion
@@ -156,7 +157,8 @@ export function editorForm(meta,entry,action,draft) {
     '<button type="button" class="button secondary" data-add="authors">Добавить соавтора</button>'+
     input('profile','Профиль автора · необязательно',draft.profile,'type="url"')+textarea('summary','Описание · необязательно',draft.summary)+'</section>';
   return heading(isRevision?'Исправленная версия':action==='edit'?'Изменить заявку':'Новая заявка',entry?.number||'Публикация в корпоративном блоге')+
-    '<form id="material-form" data-form="material">'+conflict+details+'<section><h2>Материалы</h2><p class="hint">PDF или DOCX · до 20 МБ на файл, до 5 файлов и 5 ссылок.</p>'+
+    '<form id="material-form" data-form="material">'+conflict+details+'<section><h2>Материалы</h2>'+
+    (uploadsEnabled?'<p class="hint">PDF или DOCX · до 20 МБ на файл, до 5 файлов и 5 ссылок.</p>':'')+
     '<div id="uploads" aria-live="polite"></div>'+picker+
     '<div id="links">'+material.map((link,index)=>input('links',index?'Дополнительная ссылка':'HTTPS-ссылка на черновик',link,'type="url" maxlength="2048"')).join('')+'</div>'+
     '<button type="button" class="button secondary" data-add="links">Добавить ссылку</button></section>'+
@@ -187,13 +189,13 @@ export function profileView(meta) {
     '<button class="button secondary" type="button" data-theme>Переключить тему</button><button class="button secondary" type="button" data-signout>Выйти</button>';
 }
 export function accessView(meta,data) {
-  return heading('Доступ','Участники пилота')+group('Приём заявок','<form data-form="intake"><p>'+ (meta.accepting?'Приём новых заявок открыт.':'Приём новых заявок на паузе.')+'</p>'+
+  return heading('Доступ')+group('Приём заявок','<form data-form="intake"><p>'+ (meta.accepting?'Приём новых заявок открыт.':'Приём новых заявок на паузе.')+'</p>'+
     btn(meta.accepting?'Поставить на паузу':'Возобновить приём','secondary')+'</form>')+
     group('Участники',data.items.map(user=>'<a class="list-row" href="#user/'+e(user.id)+'"><span class="avatar">'+e(nameInitials(user.name))+'</span><span><strong>'+e(user.name)+'</strong><small>'+roles[user.role]+' · '+(user.active?'доступ открыт':'доступ закрыт')+'</small></span>'+icon('chevron-right',16)+'</a>').join(''))+
     linkBtn('#user/new','Добавить участника');
 }
 export function userView(user) {
-  return heading(user?'Участник пилота':'Добавить участника')+
+  return heading(user?'Участник редакции':'Добавить участника')+
     '<form data-form="user">'+input('id','Telegram ID',user?.id,'required inputmode="numeric" pattern="[0-9]{1,16}"'+(user?' readonly':''))+
     input('name','Имя',user?.name,'required maxlength="100"')+
     '<label>Роль<select name="role" aria-label="Роль">'+Object.entries(roles).map(([id,label])=>'<option value="'+id+'"'+(user?.role===id?' selected':'')+'>'+label+'</option>').join('')+'</select></label>'+
